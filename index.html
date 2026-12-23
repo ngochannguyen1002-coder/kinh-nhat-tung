@@ -207,6 +207,11 @@ body.nobar #doc{padding-bottom:40vh}
 .chips button.sug{background:var(--deep);color:var(--bg)}
 .btnlink{display:flex;align-items:center;justify-content:center;text-align:center;min-height:56px;border-radius:14px;padding:6px 14px;text-decoration:none;font-weight:700;background:var(--deep);color:var(--bg);width:100%}
 .movebar{display:block;background:#1f6f8b;color:#fff;border-radius:16px;padding:12px 14px;font-size:17px;font-weight:700;text-decoration:none;margin-bottom:12px}
+.toast{position:fixed;left:50%;top:max(14px,env(safe-area-inset-top));z-index:120;transform:translateX(-50%);width:min(92vw,440px);background:#fff;color:#3a1406;border:3px solid #d9467a;border-radius:20px;padding:12px 16px;box-shadow:0 12px 30px #0005;font-size:18px;line-height:1.4;text-align:center;animation:pop .5s cubic-bezier(.2,1.6,.4,1)}
+.toast b{display:block}.toast small{display:block;font-size:14px;color:#8a6a55;margin-top:2px}
+.toast.out{opacity:0;transform:translate(-50%,-20px);transition:.35s}
+@keyframes pop{0%{transform:translate(-50%,-60px) scale(.7);opacity:0}100%{transform:translate(-50%,0) scale(1);opacity:1}}
+#dAsk .row button{flex:1;min-height:56px;font-size:18px}
 .plan .flag{display:inline-block;color:#fff;font-size:13px;vertical-align:middle;line-height:1.6}
 .cal-head{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:8px}
 .cal-head b{font-size:18px}
@@ -447,11 +452,10 @@ textarea{width:100%;min-height:45vh;border-radius:12px;border:2px solid var(--so
 <div class="row"><button type="button" id="famAdd">Thêm người</button><button type="button" id="famSave" class="primary">Lưu</button></div>
 <p class="tip" style="margin:0">Ô “Nhắc”: hiện ngày cúng sao của người đó trong mục Sắp tới và lời nhắc.</p>
 </div></dialog>
-<dialog id="dFast"><div class="dlg" style="text-align:center;align-items:center">
-<div style="font-size:52px;line-height:1">🙈</div>
-<h3 style="justify-content:center">Ủa mẹ ơi, nhanh vậy ta?</h3>
-<p style="margin:0;font-size:18px;line-height:1.5" id="fastMsg"></p>
-<button type="button" class="primary" data-close style="min-height:56px;font-size:19px;width:100%">Dạ, mẹ tụng tiếp nè</button>
+<dialog id="dAsk"><div class="dlg" style="text-align:center;align-items:center">
+<h3 id="askT" style="justify-content:center"></h3>
+<p id="askM" style="margin:0;font-size:18px;line-height:1.5"></p>
+<div class="row" style="width:100%"><button type="button" id="askNo"></button><button type="button" id="askOk" class="primary"></button></div>
 </div></dialog>
 <dialog id="dDone"><div class="dlg" style="text-align:center;align-items:center">
 <svg viewBox="0 0 64 64" width="72" height="72" aria-hidden="true"><path d="M32 8c7 8 9 18 0 30c-9-12-7-22 0-30z" fill="#d9467a"/><path d="M32 38c-6-9-14-13-24-12c3 9 11 14 24 12z" fill="#e8739b"/><path d="M32 38c6-9 14-13 24-12c-3 9-11 14-24 12z" fill="#e8739b"/><path d="M32 38c-2-10-9-17-18-19c0 10 7 17 18 19zM32 38c2-10 9-17 18-19c0 10-7 17-18 19z" fill="#f29bb8"/></svg>
@@ -804,17 +808,27 @@ function openPlan(p,fi){
 function closeReader(){if(S.pos&&!(S.pos.fi>0))S.pos=null;const was=autoOn;stopAuto();S.set.run=was;if(SES&&!SES.done&&(SES.sec||0)<60){S.log.splice(S.log.indexOf(SES),1)}SES=null;save();$('read').hidden=true;$('home').hidden=false;try{lock&&lock.release()}catch(e){}lock=null;refreshHome();scrollTo(0,0);const kp=checkKpi(),fr=recordAch();if(celebrate(kp,fr)){const m=document.createElement('div');m.className='newbadge';m.style.cssText='position:fixed;left:16px;right:16px;bottom:24px;z-index:98;text-align:center;font-size:18px';m.textContent='Mẹ giỏi lắm, cố lên!';document.body.appendChild(m);setTimeout(()=>m.remove(),6000);renderKpi()}}
 $('back').onclick=()=>{if(history.state?.v==='read')history.back();else closeReader()};
 addEventListener('popstate',()=>{if(!$('read').hidden)closeReader()});
-$('plans').addEventListener('click',e=>{const b=e.target.closest('[data-plan]');if(!b)return;const p=b.dataset.plan;if(S.pos&&S.pos.plan===p&&S.pos.fi>0&&confirm('Đang tụng dở '+planName(p)+'. Tụng tiếp chỗ cũ?\n(Bấm Hủy để tụng lại từ đầu)'))openPlan(p,S.pos.fi);else openPlan(p,0)});
+$('plans').addEventListener('click',e=>{const b=e.target.closest('[data-plan]');if(!b)return;const p=b.dataset.plan;if(S.pos&&S.pos.plan===p&&S.pos.fi>0)ask('Mẹ đang tụng dở nè 📖',esc(planName(p))+' đã được '+(S.pos.pct||0)+'%. Tụng tiếp chỗ cũ nha mẹ?','Tụng tiếp','Tụng lại từ đầu').then(v=>openPlan(p,v?S.pos.fi:0));else openPlan(p,0)});
 $('resume').onclick=()=>openPlan(S.pos.plan,S.pos.fi);
 /* finish */
+function toast(html,ms=4200){
+  document.querySelectorAll('.toast').forEach(t=>t.remove());
+  const t=document.createElement('div');t.className='toast';t.setAttribute('role','status');t.innerHTML=html;host().appendChild(t);
+  t.onclick=()=>t.remove();setTimeout(()=>{t.classList.add('out');setTimeout(()=>t.remove(),350)},ms);
+}
+function ask(title,msg,ok,no){return new Promise(res=>{$('askT').textContent=title;$('askM').innerHTML=msg;$('askOk').textContent=ok;$('askNo').textContent=no;
+  const d=$('dAsk'),done=v=>{d.onclose=null;d.close();res(v)};$('askOk').onclick=()=>done(true);$('askNo').onclick=()=>done(false);d.onclose=()=>res(false);d.showModal()})}
+function tooFast(need){
+  const m=Math.max(1,Math.round(elapsed/60)),left=Math.max(1,Math.round((need-elapsed)/60));
+  const L=['🙈 Mới '+m+' phút mà xong rồi hả mẹ? Phật chưa kịp nghe nè!','🐢 Từ từ thôi mẹ ơi, còn khoảng '+left+' phút nữa lận!','😆 Mẹ lướt nhanh hơn con chạy deadline nữa! Tụng chậm lại xíu nha','🙏 Chậm mà chắc nha mẹ, còn khoảng '+left+' phút nữa thôi!'];
+  toast('<b>'+L[Math.random()*L.length|0]+'</b><small>Chưa tính là tụng xong đâu nha 😉</small>');if(navigator.vibrate)navigator.vibrate([40,60,40]);
+}
 const MINWPM=220;   // tụng nhanh nhất có thể: khoảng 220 chữ mỗi phút
 const minSec=p=>PLANS[p]?Math.round(planWords(p)/MINWPM*60):0;
 const isDone=x=>x.done===undefined||x.done===true;
 function finish(){
   const need=minSec(plan);
-  if(elapsed<need){stopAuto&&stopAuto();
-    $('fastMsg').innerHTML='Mẹ mới tụng được <b>'+Math.max(1,Math.round(elapsed/60))+' phút</b> à. Bài này tụng nhanh lắm cũng phải chừng <b>'+Math.round(need/60)+' phút</b> lận đó mẹ 😄<br><br>Mình tụng chậm chậm, từ từ từng câu cho Phật nghe rõ nha mẹ 🙏<br><small>Mấy phút mẹ tụng nãy giờ con vẫn ghi lại rồi, mẹ yên tâm.</small>';
-    $('dFast').showModal();return}
+  if(elapsed<need){tooFast(need);return}
   SES.done=true;SES.pct=100;SES.sec=Math.round(elapsed);SES.min=Math.max(1,Math.round(elapsed/60));SES.lay=Math.max(SES.lay||0,planLay());S.pos=null;save();
   const T=tallies(),fresh=recordAch(),kp=checkKpi();
   $('doneMsg').textContent=KINH[SES.k]+(planSub(plan)?', '+planSub(plan):'')+' · '+SES.min+' phút. Công đức viên mãn.';
@@ -823,7 +837,7 @@ function finish(){
   $('dDone').showModal();
   if(!celebrate(kp,fresh))confetti(2200,90);
 }
-$('endBtn').onclick=()=>{if(confirm('Mẹ tụng xong thời kinh này rồi hả mẹ? 🙏\nBấm OK để con ghi '+Math.max(1,Math.round(elapsed/60))+' phút vào nhật ký nha.')){stopAuto();ring();finish()}};
+$('endBtn').onclick=async()=>{const need=minSec(plan);if(elapsed<need){tooFast(need);return}if(await ask('Xong rồi hả mẹ? 🙏','Con ghi <b>'+Math.max(1,Math.round(elapsed/60))+' phút</b> vào nhật ký nha.','Xong rồi','Tụng tiếp')){stopAuto();ring();finish()}};
 $('doneHome').onclick=()=>{document.querySelectorAll('.phieu,.fx').forEach(e=>e.remove());$('dDone').close();if(history.state?.v==='read')history.back();else closeReader()};
 /* ---------- table of contents + search ---------- */
 function renderToc(q){
@@ -1069,7 +1083,7 @@ $('remIcs').onclick=()=>{try{download('nhac-tung-kinh.ics',makeIcs($('remT').val
 $('openBak').onclick=()=>{$('bakText').value='';$('bakMsg').textContent='';$('dBak').showModal()};
 $('bakCopy').onclick=async()=>{const t=JSON.stringify(S);$('bakText').value=t;$('bakText').select();try{await navigator.clipboard.writeText(t);$('bakMsg').textContent='Đã chép. Dán vào ô này ở máy mới rồi bấm Khôi phục.'}catch(e){$('bakMsg').textContent='Mã đã hiện trong ô, bấm giữ để chép.'}};
 $('bakFile').onclick=()=>{try{download('kinh-nhat-tung-sao-luu-'+ymd(TODAY)+'.json',JSON.stringify(S),'application/json');$('bakMsg').textContent='Đã tải file sao lưu.'}catch(e){$('bakMsg').textContent='Không tải được, dùng nút Chép mã.'}};
-$('bakLoad').onclick=()=>{try{const o=JSON.parse($('bakText').value.trim());if(!o||!Array.isArray(o.log))throw 0;if(!confirm('Thay dữ liệu trên máy này bằng bản sao lưu ('+o.log.length+' thời kinh)?'))return;localStorage.setItem(KEY,JSON.stringify(o));location.reload()}catch(e){$('bakMsg').textContent='Mã không đúng, mẹ chép lại thử nhé.'}};
+$('bakLoad').onclick=()=>{try{const o=JSON.parse($('bakText').value.trim());if(!o||!Array.isArray(o.log))throw 0;ask('Khôi phục nhật ký?','Thay dữ liệu trên máy này bằng bản sao lưu ('+o.log.length+' thời kinh) nha mẹ?','Khôi phục','Thôi').then(v=>{if(v){localStorage.setItem(KEY,JSON.stringify(o));location.reload()}})}catch(e){$('bakMsg').textContent='Mã không đúng, mẹ chép lại thử nhé.'}};
 /* --- ẩn thanh công cụ --- */
 function applyBar(){document.body.classList.toggle('nobar',!!S.set.nobar);$('barToggle').setAttribute('aria-label',S.set.nobar?'Hiện thanh công cụ':'Ẩn thanh công cụ');$('barToggle').textContent=S.set.nobar?'▴ Hiện nút':'▾ Ẩn bớt'}
 $('barToggle').onclick=()=>{S.set.nobar=!S.set.nobar;save();applyBar()};
@@ -1093,8 +1107,8 @@ if(window.self!==window.top){const upd=()=>{const u=moveUrl();$('moveLink').href
     if(o.edits)S.edits=Object.assign({},o.edits,S.edits);
     S.ach=Object.assign({},o.ach||{},S.ach);S.kpiHit=Object.assign({},o.kpiHit||{},S.kpiHit);S.phieu=(o.phieu||[]).concat(S.phieu||[]);
     if(o.set)['kpi','rem','fs','lh','th','ff','wpm','spd','bell','run'].forEach(k=>{if(o.set[k]!==undefined)S.set[k]=o.set[k]});
-    save();setTimeout(()=>alert(n?'Đã chuyển '+n+' thời kinh từ trang cũ sang đây. Từ nay mẹ dùng trang này nha.':'Nhật ký đã có sẵn ở đây rồi.'),300);
-  }catch(e){alert('Không đọc được nhật ký từ trang cũ. Mẹ thử lại nút Sao lưu nhé.')}})();
+    save();setTimeout(()=>toast(n?'<b>🎉 Đã chuyển '+n+' thời kinh sang đây rồi nè!</b><small>Từ nay mẹ dùng trang này nha.</small>':'<b>👍 Nhật ký có sẵn ở đây rồi mẹ ơi</b>',6000),500);
+  }catch(e){setTimeout(()=>toast('<b>😥 Chưa đọc được nhật ký cũ</b><small>Mẹ thử lại nút Sao lưu nha.</small>',6000),500)}})();
 if(!S.fastFix1){S.log.forEach(x=>{if(x.done===true&&x.q&&PLANS[x.q]&&x.sec!=null&&x.sec<minSec(x.q)){x.done=false;x.fast=1}});
   const T=T2();ACH.forEach(a=>{if(S.ach[a.t]&&!a.ok(T))delete S.ach[a.t]});
   Object.keys(S.kpiHit).forEach(k=>{const n=kpiNow().find(x=>x.key===k);if(n&&n.v<n.goal)delete S.kpiHit[k]});
