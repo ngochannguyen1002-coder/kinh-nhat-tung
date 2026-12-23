@@ -448,9 +448,10 @@ textarea{width:100%;min-height:45vh;border-radius:12px;border:2px solid var(--so
 <p class="tip" style="margin:0">Ô “Nhắc”: hiện ngày cúng sao của người đó trong mục Sắp tới và lời nhắc.</p>
 </div></dialog>
 <dialog id="dFast"><div class="dlg" style="text-align:center;align-items:center">
-<h3 style="justify-content:center">Chưa tính là tụng xong</h3>
+<div style="font-size:52px;line-height:1">🙈</div>
+<h3 style="justify-content:center">Ủa mẹ ơi, nhanh vậy ta?</h3>
 <p style="margin:0;font-size:18px;line-height:1.5" id="fastMsg"></p>
-<button type="button" class="primary" data-close style="min-height:56px;font-size:19px;width:100%">Tụng tiếp</button>
+<button type="button" class="primary" data-close style="min-height:56px;font-size:19px;width:100%">Dạ, mẹ tụng tiếp nè</button>
 </div></dialog>
 <dialog id="dDone"><div class="dlg" style="text-align:center;align-items:center">
 <svg viewBox="0 0 64 64" width="72" height="72" aria-hidden="true"><path d="M32 8c7 8 9 18 0 30c-9-12-7-22 0-30z" fill="#d9467a"/><path d="M32 38c-6-9-14-13-24-12c3 9 11 14 24 12z" fill="#e8739b"/><path d="M32 38c6-9 14-13 24-12c-3 9-11 14-24 12z" fill="#e8739b"/><path d="M32 38c-2-10-9-17-18-19c0 10 7 17 18 19zM32 38c2-10 9-17 18-19c0 10-7 17-18 19z" fill="#f29bb8"/></svg>
@@ -648,7 +649,7 @@ $('cal').addEventListener('click',e=>{const b=e.target.closest('[data-day]');if(
 function renderRecent(){
   const items=S.log.slice().sort((a,b)=>(b.d+(b.t||'')).localeCompare(a.d+(a.t||''))).slice(0,10);
   $('recent').innerHTML=items.length?items.map(x=>{const [Y,M,D]=x.d.split('-').map(Number),l=L(new Date(Y,M-1,D,12));
-    return '<li><div>'+logName(x)+' · '+(x.done||x.done===undefined?'<span class="ok">Xong ✓</span>':(x.fast?'lướt nhanh, chưa tính':'tụng dở '+(x.pct||0)+'%'))+'<br><small>'+D+'/'+M+' ('+l.d+'/'+l.m+' ÂL)'+(x.t?' · lúc '+esc(x.t):'')+' · '+(x.min||0)+' phút</small></div></li>'}).join(''):'<li class="tip">Chưa có thời nào. Mở kinh ra tụng là tự ghi vào đây.</li>';
+    return '<li><div>'+logName(x)+' · '+(x.done||x.done===undefined?'<span class="ok">Xong ✓</span>':(x.fast?'lướt hơi nhanh nên chưa tính nha mẹ 🙈':'tụng dở '+(x.pct||0)+'%'))+'<br><small>'+D+'/'+M+' ('+l.d+'/'+l.m+' ÂL)'+(x.t?' · lúc '+esc(x.t):'')+' · '+(x.min||0)+' phút</small></div></li>'}).join(''):'<li class="tip">Chưa có thời nào. Mở kinh ra tụng là tự ghi vào đây.</li>';
 }
 /* ---------- streaks & milestones ---------- */
 const counts=x=>x.done===undefined||x.done||(+x.min||0)>=5;     // a day counts after 5 minutes or a finished thời
@@ -812,7 +813,7 @@ const isDone=x=>x.done===undefined||x.done===true;
 function finish(){
   const need=minSec(plan);
   if(elapsed<need){stopAuto&&stopAuto();
-    $('fastMsg').innerHTML='Mẹ mới tụng <b>'+Math.max(1,Math.round(elapsed/60))+' phút</b>. Bài này đọc nhanh nhất cũng mất khoảng <b>'+Math.round(need/60)+' phút</b>, nên chưa tính là tụng xong.<br><br>Mẹ tụng thong thả từng đoạn nha. Thời gian mẹ đã tụng vẫn được ghi vào nhật ký.';
+    $('fastMsg').innerHTML='Mẹ mới tụng được <b>'+Math.max(1,Math.round(elapsed/60))+' phút</b> à. Bài này tụng nhanh lắm cũng phải chừng <b>'+Math.round(need/60)+' phút</b> lận đó mẹ 😄<br><br>Mình tụng chậm chậm, từ từ từng câu cho Phật nghe rõ nha mẹ 🙏<br><small>Mấy phút mẹ tụng nãy giờ con vẫn ghi lại rồi, mẹ yên tâm.</small>';
     $('dFast').showModal();return}
   SES.done=true;SES.pct=100;SES.sec=Math.round(elapsed);SES.min=Math.max(1,Math.round(elapsed/60));SES.lay=Math.max(SES.lay||0,planLay());S.pos=null;save();
   const T=tallies(),fresh=recordAch(),kp=checkKpi();
@@ -822,7 +823,7 @@ function finish(){
   $('dDone').showModal();
   if(!celebrate(kp,fresh))confetti(2200,90);
 }
-$('endBtn').onclick=()=>{if(confirm('Mẹ tụng xong thời kinh này rồi?\nBấm OK để kết thúc và ghi '+Math.max(1,Math.round(elapsed/60))+' phút vào nhật ký.')){stopAuto();ring();finish()}};
+$('endBtn').onclick=()=>{if(confirm('Mẹ tụng xong thời kinh này rồi hả mẹ? 🙏\nBấm OK để con ghi '+Math.max(1,Math.round(elapsed/60))+' phút vào nhật ký nha.')){stopAuto();ring();finish()}};
 $('doneHome').onclick=()=>{document.querySelectorAll('.phieu,.fx').forEach(e=>e.remove());$('dDone').close();if(history.state?.v==='read')history.back();else closeReader()};
 /* ---------- table of contents + search ---------- */
 function renderToc(q){
