@@ -511,6 +511,7 @@ const GIO0=[
  {n:'Ông nội (ông Nguyễn Bá Se)',d:15,m:3,k:'adida'},
  {n:'Cô Lê Thị Thu Hiền',d:7,m:5,k:''}];
 if(!S.gio)S.gio=GIO0.map(x=>Object.assign({},x));
+if(!S.gioFix2){S.gio.forEach(g=>{if(/bà ngoại|chú bình|ông nội/i.test(g.n))g.k='adida'});S.gioFix2=1;save()}
 if(!S.gioFix1){ // ông nội: giỗ 15/3 âm lịch, không phải rằm tháng 2
   S.gio=S.gio.filter(g=>!(g.n==='Ông nội'&&+g.d===15&&+g.m===2));
   S.gio.forEach(g=>{if(g.n==='Ông Nguyễn Bá Se'){g.n='Ông nội (ông Nguyễn Bá Se)';g.k='adida'}});
@@ -522,23 +523,28 @@ function L(dt){const k=ymd(dt);if(!lunarCache.has(k))lunarCache.set(k,lunar(dt))
 function dayInfo(dt){
   const l=L(dt),last=L(addDays(dt,1)).d===1,tags=[],kinh=[];
   const add=(id,why)=>{const e=kinh.find(x=>x.id===id);if(e){if(!e.why.includes(why))e.why+=' · '+why}else kinh.push({id,why})};
+  let gioK=[];
   if(!l.leap){
     VIA.forEach(([d,m,n])=>{if(m===l.m&&(l.d===d||(d===30&&l.d===29&&last)))tags.push({t:'via',n})});
-    S.gio.forEach(g=>{if(+g.m===l.m&&+g.d===l.d){tags.push({t:'gio',n:'Giỗ '+g.n});if(g.k)add(g.k,'Giỗ '+g.n)}});
-    if(l.m===12&&last)add('dilac','Đêm 30 Tết');
-    if(l.m===7&&(l.d===30||last))add('diatang','Vía Đức Địa Tạng');
+    S.gio.forEach(g=>{if(+g.m===l.m&&+g.d===l.d){tags.push({t:'gio',n:'Giỗ '+g.n});if(g.k)gioK.push(g)}});
   }
-  if(l.d===1)add('phomon','Mùng một');
-  if(l.d===15)add('phomon','Rằm');
+  saoTags(l).forEach(t=>tags.push(t));
+  // 1. ngày giỗ có chọn kinh: chỉ tụng kinh đó
+  if(gioK.length){gioK.forEach(g=>add(g.k,'Giỗ '+g.n));return {l,last,tags,kinh}}
+  // 2. đêm 30 Tết: kinh Di Lặc
+  if(!l.leap&&l.m===12&&last){add('dilac','Đêm 30 Tết');return {l,last,tags,kinh}}
+  // 3. ngày thường trong tháng
   if(l.d===14)add('samhoi','Ngày 14 âm lịch');
   if(last)add('samhoi','Ngày '+l.d+', cuối tháng âm lịch');
+  if(l.d===15)add('phomon','Rằm');
+  if(l.d===1)add('phomon','Mùng một');
   if(!l.leap&&l.m===1)add('duocsu','Tháng Giêng');
   if(!l.leap&&l.m===7){add('vulan','Tháng 7 âm lịch');add('baohieu','Tháng 7 âm lịch')}
-  if(l.d===2||l.d===16)add('adida','Ngày '+l.d+' (sách ghi tụng mùng 2 và 16)');
+  if(!l.leap&&l.m===7&&(l.d===30||last))add('diatang','Vía Đức Địa Tạng');
   if(!kinh.length)add('diatang','Ngày thường');
-  saoTags(l).forEach(t=>tags.push(t));
   return {l,last,tags,kinh};
 }
+window.dayInfoX=dayInfo;
 const logsOn=d=>S.log.filter(x=>x.d===d);
 function when(i){return i===0?'Hôm nay':i===1?'Ngày mai':'Còn '+i+' ngày'}
 function renderToday(){
