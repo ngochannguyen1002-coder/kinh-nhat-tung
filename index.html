@@ -22,6 +22,10 @@
 <meta name="claude:search" content="Sách tụng kinh Địa Tạng Bồ Tát Bổn Nguyện để tự tụng trên điện thoại: chọn Quyển Thượng, Trung hay Hạ, tự ghép Khai kinh và Kết kinh, nút Đoạn tiếp thật to đánh dấu chỗ đang tụng, tự cuộn chữ, đếm số lần niệm, tiếng chuông và mõ gõ nhịp, giữ màn hình sáng, nhớ chỗ tụng dở. Có lịch âm, ngày rằm mùng một, vía Địa Tạng, nhật ký các ngày đã tụng, sửa lời tác bạch và danh sách cầu siêu cầu an. Chữ to, nền giấy vàng hoặc nền tối, dành cho người lớn tuổi.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;600;800&family=Noto+Serif:wght@400;700&display=swap" rel="stylesheet">
+
+<meta name="claude:search" content="Sách tụng kinh Địa Tạng Bồ Tát Bổn Nguyện để tự tụng trên điện thoại: chọn Quyển Thượng, Trung hay Hạ, tự ghép Khai kinh và Kết kinh, nút Đoạn tiếp thật to đánh dấu chỗ đang tụng, tự cuộn chữ, đếm số lần niệm, tiếng chuông và mõ gõ nhịp, giữ màn hình sáng, nhớ chỗ tụng dở. Có lịch âm, ngày rằm mùng một, vía Địa Tạng, nhật ký các ngày đã tụng, sửa lời tác bạch và danh sách cầu siêu cầu an. Chữ to, nền giấy vàng hoặc nền tối, dành cho người lớn tuổi.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;600;800&family=Noto+Serif:wght@400;700&display=swap" rel="stylesheet">
 <style>
 :root{--bg:#fffaf0;--ink:#3a1406;--deep:#7a2a05;--saf:#f0a400;--pink:#d9467a;--hl:#ffe9a8;--soft:#f3e4c8;--card:#fff3dc;--mute:#8a6a55;color-scheme:light}
 :root[data-theme=sepia]{--bg:#f3e3c3;--ink:#3b2412;--deep:#7a2a05;--hl:#ffd77a;--soft:#e2cc9f;--card:#ecd8b0;--mute:#7b5d43}
@@ -177,6 +181,29 @@ body.nobar .dock{background:transparent;border:0;left:auto;padding:0 10px 10px}
 body.nobar .dock>*:not(#barToggle){display:none!important}
 body.nobar #barToggle{margin:0;min-height:44px;font-size:15px;background:var(--deep);color:var(--bg);opacity:.85}
 body.nobar #doc{padding-bottom:40vh}
+.tabs{position:fixed;left:0;right:0;bottom:0;z-index:7;display:flex;background:var(--bg);border-top:1px solid var(--soft);padding-bottom:env(safe-area-inset-bottom)}
+.tabs button{flex:1;border:0;border-radius:0;background:transparent;min-height:62px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;font-size:14px;color:var(--mute);padding:4px 2px}
+.tabs svg{width:26px;height:26px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.tabs button[aria-current=page]{color:var(--deep);font-weight:800}
+.tabs button[aria-current=page] svg{stroke-width:2.6}
+#home .wrap{padding-bottom:100px}
+.hero{padding-top:max(12px,env(safe-area-inset-top));padding-bottom:12px}.hero svg{width:44px;height:44px}.hero h1{font-size:clamp(24px,6vw,34px)}
+@media (min-width:900px){
+ #home .wrap{max-width:1040px;display:grid;grid-template-columns:200px 1fr;gap:28px;align-items:start}
+ .tabs{position:sticky;top:16px;flex-direction:column;border:0;background:var(--card);border-radius:18px;padding:8px;gap:4px;grid-row:1/9}
+ .tabs button{flex-direction:row;justify-content:flex-start;gap:10px;min-height:52px;padding:0 14px;font-size:17px;border-radius:12px}
+ .tabs button[aria-current=page]{background:var(--saf);color:#3a1406}
+ .tab{grid-column:2;min-width:0}
+}
+.kl{grid-template-columns:1fr}
+@media (min-width:560px){.kl{grid-template-columns:1fr 1fr}}
+.kc{border-radius:18px;background:var(--card);border:2px solid var(--soft);padding:14px 16px;text-align:left;width:100%;display:block}
+.kc.sug{border-color:var(--deep)}
+.kc>b{font-size:20px;display:block;color:var(--deep)}
+.kc>span{display:block;font-size:14px;color:var(--mute);line-height:1.45}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+.chips button{min-height:44px;font-size:15px;padding:0 12px;border-radius:999px}
+.chips button.sug{background:var(--deep);color:var(--bg)}
 .plan .flag{display:inline-block;color:#fff;font-size:13px;vertical-align:middle;line-height:1.6}
 .cal-head{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:8px}
 .cal-head b{font-size:18px}
@@ -266,24 +293,33 @@ textarea{width:100%;min-height:45vh;border-radius:12px;border:2px solid var(--so
 <div><h1>Kinh Nhật Tụng</h1><p>Phật Tử Quảng Tâm</p></div>
 </div>
 <div class="wrap">
+<nav class="tabs" id="tabs" aria-label="Mục lục"><button type="button" data-tab="today"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 10h16M8 3v4M16 3v4M5 6h14v14H5z"/></svg><span>Hôm nay</span></button><button type="button" data-tab="kinh"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5c3-1 6-1 8 1c2-2 5-2 8-1v14c-3-1-6-1-8 1c-2-2-5-2-8-1zM12 6v14"/></svg><span>Bài kinh</span></button><button type="button" data-tab="log"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20V10M10 20V4M16 20v-7M21 20H3"/></svg><span>Nhật ký</span></button><button type="button" data-tab="set"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 8a4 4 0 100 8 4 4 0 000-8zM12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M5 19l2-2M17 7l2-2"/></svg><span>Cài đặt</span></button></nav>
+<div class="tab" data-tab="today">
 <div id="remBanner" hidden>🔔 Đến giờ tụng kinh rồi mẹ ơi</div>
 <div class="card today" id="today"></div>
 <button id="resume" class="primary" type="button" hidden></button>
+<h2>Sắp tới</h2>
+<div class="card"><ul class="soon" id="soon"></ul>
+<div class="soonfoot"><button type="button" id="soonMore">Xem thêm</button><button type="button" id="openGio">Sửa ngày giỗ</button></div></div>
 <h2>Chuỗi ngày tụng kinh</h2>
 <div class="card streak" id="streak"></div>
 <h2>Chỉ tiêu</h2>
 <div class="card"><div class="kpi" id="kpi"></div><div class="row" style="margin-top:8px"><button type="button" id="kpiEdit">Đặt chỉ tiêu</button></div></div>
-<h2>Sắp tới</h2>
-<div class="card"><ul class="soon" id="soon"></ul>
-<div class="soonfoot"><button type="button" id="soonMore">Xem thêm</button><button type="button" id="openGio">Sửa ngày giỗ</button></div></div>
-<h2 id="hDiatang">Kinh Địa Tạng</h2>
-<p class="tip" style="margin:-4px 0 12px">Mỗi thời tụng tự có Khai kinh ở đầu và Kết kinh ở cuối.</p>
-<div class="plans" id="plans"></div>
-<h2>Các bài kinh khác</h2>
-<p class="tip" style="margin:-4px 0 12px">Bài nào cũng có đủ Khai kinh và Kết kinh. Mở ra là tự bấm giờ.</p>
-<div class="plans lib2" id="lib"></div>
+</div>
+<div class="tab" data-tab="kinh" hidden>
+<h2 style="margin-top:4px">Các bài kinh</h2>
+<p class="tip" style="margin:-4px 0 12px">Bài nào cũng có đủ Khai kinh và Kết kinh. Mở ra là tự bấm giờ, tự ghi nhật ký.</p>
+<div class="plans kl" id="plans"></div>
 <p class="tip" id="libNote"></p>
-<h2>Nhật ký tụng kinh</h2>
+<h2>Cầu an dòng họ</h2>
+<div class="row"><button type="button" id="openFam" class="primary">Mở danh sách cầu an dòng họ</button></div>
+<p class="tip">Có tuổi và sao chiếu mệnh từng người, tự đổi theo năm âm lịch. Ngày cúng sao hiện ở mục Sắp tới và có nhắc nhở.</p>
+<h2>Danh sách cầu siêu, cầu an</h2>
+<div class="row"><button type="button" data-edit="dsieu">Sửa danh sách cầu siêu</button><button type="button" data-edit="dan">Sửa danh sách cầu an</button></div>
+<p class="tip">Phần sửa chỉ lưu trên điện thoại này. Lời tác bạch tự điền ngày âm lịch hôm nay và tên bài kinh đang tụng.</p>
+</div>
+<div class="tab" data-tab="log" hidden>
+<h2 style="margin-top:4px">Nhật ký tụng kinh</h2>
 <div class="card">
 <div class="cal-head"><button type="button" id="calPrev" aria-label="Tháng trước">‹</button><b id="calTitle"></b><button type="button" id="calNext" aria-label="Tháng sau">›</button></div>
 <div class="cal" id="cal"></div>
@@ -297,21 +333,18 @@ textarea{width:100%;min-height:45vh;border-radius:12px;border:2px solid var(--so
 </div>
 <h2>Thống kê</h2>
 <div class="card"><div id="stTabs"><button type="button" data-t="m">Tháng</button><button type="button" data-t="y">Năm</button><button type="button" data-t="k">Tất cả</button><button type="button" data-t="v">Ngày vía, giỗ</button><button type="button" data-t="a">Thành tựu</button></div><div id="st2"></div></div>
-<h2>Nhắc nhở</h2>
+</div>
+<div class="tab" data-tab="set" hidden>
+<h2 style="margin-top:4px">Nhắc nhở</h2>
 <div class="row"><button type="button" id="openRem">Đặt giờ nhắc tụng kinh</button></div>
 <p class="tip" id="remLbl"></p>
-<h2>Cầu an dòng họ</h2>
-<div class="row"><button type="button" id="openFam" class="primary">Mở danh sách cầu an dòng họ</button></div>
-<p class="tip">Có tuổi và sao chiếu mệnh từng người, tự đổi theo năm âm lịch. Ngày cúng sao hiện ở mục Sắp tới và có nhắc nhở.</p>
-<h2>Danh sách cầu siêu, cầu an</h2>
-<div class="row"><button type="button" data-edit="dsieu">Sửa danh sách cầu siêu</button><button type="button" data-edit="dan">Sửa danh sách cầu an</button></div>
-<p class="tip">Phần sửa chỉ lưu trên điện thoại này. Lời tác bạch tự điền ngày âm lịch hôm nay và tên bài kinh đang tụng.</p>
 <h2>Chữ và màu nền</h2>
 <div class="row"><button type="button" id="openAa2">Chỉnh cỡ chữ, màu nền</button></div>
 <h2>Sao lưu, chuyển máy</h2>
 <div class="row"><button type="button" id="openBak">Sao lưu nhật ký tụng kinh</button></div>
 <p class="tip">Nhật ký chỉ lưu trên máy này. Khi đổi điện thoại hay mở bản web mới, dùng nút trên để mang nhật ký theo.</p>
 <p class="tip">Mẹo: trong trình duyệt điện thoại, chọn “Thêm vào màn hình chính” để mở trang này như một ứng dụng.</p>
+</div>
 </div>
 </section>
 
@@ -522,10 +555,6 @@ function renderSoon(){
   $('soon').innerHTML=out.join('');
 }
 $('soonMore').onclick=()=>{const all=$('soon').classList.toggle('all');$('soonMore').textContent=all?'Thu gọn':'Xem thêm'};
-function renderLib(){
-  $('lib').innerHTML=Object.keys(PL).filter(p=>PK[p]!=='diatang').map(p=>{const l=lastOf(p);return '<button type="button" class="plan" data-plan="'+p+'"><b>'+esc(PL[p].n)+'</b><span>Khoảng '+mins(planWords(p))+(l?' · Lần trước: '+l.split('-').reverse().slice(0,2).join('/'):'')+'</span></button>'}).join('');
-  $('libNote').textContent=Object.keys(KINH).filter(k=>!READY[k]).map(k=>KINH[k]).join(', ')+': chưa có chữ, gửi file là thêm vào.';
-}
 /* ---------- plans ---------- */
 const VOL={thuong:['Quyển Thượng','Phẩm 1 đến Phẩm 4'],trung:['Quyển Trung','Phẩm 5 đến Phẩm 9'],ha:['Quyển Hạ','Phẩm 10 đến Phẩm 13']};
 const PLANS={};Object.keys(PL).forEach(p=>PLANS[p]=PL[p].parts);
@@ -550,13 +579,19 @@ function partItems(key){
 const planWords=p=>PLANS[p].reduce((n,k)=>n+partItems(k).reduce((a,x)=>a+words(x.t||''),0),0);
 const mins=n=>{const m=Math.round(n/S.set.wpm);return m>=60?Math.floor(m/60)+' giờ '+(m%60?m%60+' phút':''):m+' phút'};
 function lastOf(p){for(let i=S.log.length-1;i>=0;i--)if(S.log[i].q===p)return S.log[i].d;return null}
+const KORDER=['diatang','samhoi','phomon','vulan','baohieu','duocsu','dilac','adida','daibi'];
 function renderPlans(){
-  const dl=S.log.filter(x=>x.k==='diatang'&&x.q);const last=dl.length?dl[dl.length-1].q:null;
-  const sug=last==='thuong'?'trung':last==='trung'?'ha':'thuong';
-  $('plans').innerHTML=['thuong','trung','ha','all'].map(p=>{
-    const l=lastOf(p),sub=p==='all'?'Thượng, Trung, Hạ liền một thời':VOL[p][1];
-    return '<button type="button" class="plan'+(p===sug?' sug':'')+'" data-plan="'+p+'"><b>'+planName(p)+(p===sug?' <span class="flag">Gợi ý hôm nay</span>':'')+'</b><span>'+sub+'</span><span>Khoảng '+mins(planWords(p))+(l?' · Lần trước: '+l.split('-').reverse().slice(0,2).join('/'):'')+'</span></button>'}).join('');
+  const today=new Set(dayInfo(TODAY).kinh.map(k=>k.id)),sug=suggestPlan();
+  const lastK=k=>{for(let i=S.log.length-1;i>=0;i--)if(S.log[i].k===k)return S.log[i].d;return null};
+  const flag=k=>today.has(k)?' <span class="flag">Hôm nay tụng</span>':'';
+  $('plans').innerHTML=KORDER.map(k=>{
+    const ps=Object.keys(PL).filter(p=>PK[p]===k),l=lastK(k),lt=l?' · Lần trước: '+l.split('-').reverse().slice(0,2).join('/'):'';
+    if(ps.length===1)return '<button type="button" class="kc'+(today.has(k)?' sug':'')+'" data-plan="'+ps[0]+'"><b>'+esc(PL[ps[0]].n)+flag(k)+'</b><span>Khoảng '+mins(planWords(ps[0]))+lt+'</span></button>';
+    const lab=p=>k==='diatang'?{thuong:'Quyển Thượng',trung:'Quyển Trung',ha:'Quyển Hạ',all:'Trọn bộ'}[p]:PL[p].n.replace(/^.*– /,'').replace(/^./,c=>c.toUpperCase());
+    return '<div class="kc'+(today.has(k)?' sug':'')+'"><b>'+esc(k==='diatang'?'Kinh Địa Tạng':'Lễ Bái Hồng Danh (Sám Hối)')+flag(k)+'</b><span>'+(k==='diatang'?'Mỗi quyển khoảng '+mins(planWords('thuong')):'Khoảng '+mins(planWords(ps[0])))+lt+'</span><div class="chips">'+ps.map(p=>'<button type="button" data-plan="'+p+'"'+(k==='diatang'&&p===sug?' class="sug" aria-label="'+lab(p)+', gợi ý hôm nay"':'')+'>'+lab(p)+'</button>').join('')+'</div></div>';
+  }).join('');
 }
+function renderLib(){$('libNote').textContent=Object.keys(KINH).filter(k=>!READY[k]).map(k=>KINH[k]).join(', ')+': chưa có chữ, gửi file là thêm vào.'}
 function renderResume(){
   const r=$('resume'),P=S.pos;
   if(!P||!PLANS[P.plan]){r.hidden=true;return}
@@ -752,7 +787,6 @@ function openPlan(p,fi){
 function closeReader(){const was=autoOn;stopAuto();S.set.run=was;if(SES&&!SES.done&&(SES.sec||0)<60){S.log.splice(S.log.indexOf(SES),1)}SES=null;save();$('read').hidden=true;$('home').hidden=false;try{lock&&lock.release()}catch(e){}lock=null;refreshHome();scrollTo(0,0);const kp=checkKpi(),fr=recordAch();if(celebrate(kp,fr)){const m=document.createElement('div');m.className='newbadge';m.style.cssText='position:fixed;left:16px;right:16px;bottom:24px;z-index:98;text-align:center;font-size:18px';m.textContent='Mẹ giỏi lắm, cố lên!';document.body.appendChild(m);setTimeout(()=>m.remove(),6000);renderKpi()}}
 $('back').onclick=()=>{if(history.state?.v==='read')history.back();else closeReader()};
 addEventListener('popstate',()=>{if(!$('read').hidden)closeReader()});
-$('lib').addEventListener('click',e=>{const b=e.target.closest('[data-plan]');if(!b)return;const p=b.dataset.plan;if(S.pos&&S.pos.plan===p&&S.pos.fi>0&&confirm('Đang tụng dở '+planName(p)+'. Tụng tiếp chỗ cũ?\n(Bấm Hủy để tụng lại từ đầu)'))openPlan(p,S.pos.fi);else openPlan(p,0)});
 $('plans').addEventListener('click',e=>{const b=e.target.closest('[data-plan]');if(!b)return;const p=b.dataset.plan;if(S.pos&&S.pos.plan===p&&S.pos.fi>0&&confirm('Đang tụng dở '+planName(p)+'. Tụng tiếp chỗ cũ?\n(Bấm Hủy để tụng lại từ đầu)'))openPlan(p,S.pos.fi);else openPlan(p,0)});
 $('resume').onclick=()=>openPlan(S.pos.plan,S.pos.fi);
 /* finish */
@@ -1017,7 +1051,9 @@ function applyBar(){document.body.classList.toggle('nobar',!!S.set.nobar);$('bar
 $('barToggle').onclick=()=>{S.set.nobar=!S.set.nobar;save();applyBar()};
 applyBar();
 
-recordAch(true);applySet();refreshHome();
+function showTab(t){document.querySelectorAll('#home .tab').forEach(x=>x.hidden=x.dataset.tab!==t);document.querySelectorAll('#tabs button').forEach(b=>b.dataset.tab===t?b.setAttribute('aria-current','page'):b.removeAttribute('aria-current'));S.set.tab=t;save();scrollTo(0,0)}
+$('tabs').onclick=e=>{const b=e.target.closest('[data-tab]');if(b)showTab(b.dataset.tab)};
+recordAch(true);applySet();refreshHome();showTab('today');
 history.replaceState({v:'home'},'');
 }
 </script>
