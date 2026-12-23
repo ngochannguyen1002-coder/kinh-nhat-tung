@@ -165,6 +165,7 @@ h2{font-size:22px;margin:26px 0 12px;color:var(--deep)}
 .kp{background:var(--bg);border-radius:14px;padding:10px 6px;display:flex;flex-direction:column;align-items:center;text-align:center;gap:6px;font-size:14px}
 .kp span{display:block;color:var(--mute)}
 .ring{--p:0;width:70px;height:70px;border-radius:50%;background:conic-gradient(var(--saf) calc(var(--p)*1%),var(--soft) 0);display:grid;place-items:center}
+.ring b small{font-size:11px;font-weight:600;color:var(--mute)}
 .ring b{width:54px;height:54px;border-radius:50%;background:var(--bg);display:grid;place-items:center;font-size:16px}
 .kp.full .ring{background:conic-gradient(#2e7d32 100%,#0000 0)}
 .st4 div{flex:1 1 40%}
@@ -204,6 +205,8 @@ body.nobar #doc{padding-bottom:40vh}
 .chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
 .chips button{min-height:44px;font-size:15px;padding:0 12px;border-radius:999px}
 .chips button.sug{background:var(--deep);color:var(--bg)}
+.btnlink{display:flex;align-items:center;justify-content:center;text-align:center;min-height:56px;border-radius:14px;padding:6px 14px;text-decoration:none;font-weight:700;background:var(--deep);color:var(--bg);width:100%}
+.movebar{display:block;background:#1f6f8b;color:#fff;border-radius:16px;padding:12px 14px;font-size:17px;font-weight:700;text-decoration:none;margin-bottom:12px}
 .plan .flag{display:inline-block;color:#fff;font-size:13px;vertical-align:middle;line-height:1.6}
 .cal-head{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:8px}
 .cal-head b{font-size:18px}
@@ -295,6 +298,7 @@ textarea{width:100%;min-height:45vh;border-radius:12px;border:2px solid var(--so
 <div class="wrap">
 <nav class="tabs" id="tabs" aria-label="Mục lục"><button type="button" data-tab="today"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 10h16M8 3v4M16 3v4M5 6h14v14H5z"/></svg><span>Hôm nay</span></button><button type="button" data-tab="kinh"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5c3-1 6-1 8 1c2-2 5-2 8-1v14c-3-1-6-1-8 1c-2-2-5-2-8-1zM12 6v14"/></svg><span>Bài kinh</span></button><button type="button" data-tab="log"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20V10M10 20V4M16 20v-7M21 20H3"/></svg><span>Nhật ký</span></button><button type="button" data-tab="set"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 8a4 4 0 100 8 4 4 0 000-8zM12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M5 19l2-2M17 7l2-2"/></svg><span>Cài đặt</span></button></nav>
 <div class="tab" data-tab="today">
+<a class="movebar" id="moveBar" target="_blank" rel="noopener" hidden>📲 Đã có bản web riêng của mẹ. Bấm đây để mở và mang theo nhật ký</a>
 <div id="remBanner" hidden>🔔 Đến giờ tụng kinh rồi mẹ ơi</div>
 <div class="card today" id="today"></div>
 <button id="resume" class="primary" type="button" hidden></button>
@@ -341,6 +345,7 @@ textarea{width:100%;min-height:45vh;border-radius:12px;border:2px solid var(--so
 <h2>Chữ và màu nền</h2>
 <div class="row"><button type="button" id="openAa2">Chỉnh cỡ chữ, màu nền</button></div>
 <h2>Sao lưu, chuyển máy</h2>
+<div class="row" id="moveRow" hidden><a class="btnlink" id="moveLink" target="_blank" rel="noopener">Chuyển sang bản web riêng (mang theo nhật ký)</a></div>
 <div class="row"><button type="button" id="openBak">Sao lưu nhật ký tụng kinh</button></div>
 <p class="tip">Nhật ký chỉ lưu trên máy này. Khi đổi điện thoại hay mở bản web mới, dùng nút trên để mang nhật ký theo.</p>
 <p class="tip">Mẹo: trong trình duyệt điện thoại, chọn “Thêm vào màn hình chính” để mở trang này như một ứng dụng.</p>
@@ -594,7 +599,7 @@ function renderPlans(){
 function renderLib(){$('libNote').textContent=Object.keys(KINH).filter(k=>!READY[k]).map(k=>KINH[k]).join(', ')+': chưa có chữ, gửi file là thêm vào.'}
 function renderResume(){
   const r=$('resume'),P=S.pos;
-  if(!P||!PLANS[P.plan]){r.hidden=true;return}
+  if(!P||!PLANS[P.plan]||!(P.fi>0)||!(P.pct>=1)){r.hidden=true;return}
   r.hidden=false;
   r.innerHTML='<svg width="34" height="34" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14l11-7z" fill="currentColor"/></svg><span>Tụng tiếp '+planName(P.plan)+'<small>'+esc(P.label||'')+' · đã được '+(P.pct||0)+'%</small></span>';
 }
@@ -784,7 +789,7 @@ function openPlan(p,fi){
   setCur(fi||0,true,false);paraStart=Date.now();prog=0;keepAwake();save();
   if(S.set.run){startAuto();runPaused=true;runUi()}
 }
-function closeReader(){const was=autoOn;stopAuto();S.set.run=was;if(SES&&!SES.done&&(SES.sec||0)<60){S.log.splice(S.log.indexOf(SES),1)}SES=null;save();$('read').hidden=true;$('home').hidden=false;try{lock&&lock.release()}catch(e){}lock=null;refreshHome();scrollTo(0,0);const kp=checkKpi(),fr=recordAch();if(celebrate(kp,fr)){const m=document.createElement('div');m.className='newbadge';m.style.cssText='position:fixed;left:16px;right:16px;bottom:24px;z-index:98;text-align:center;font-size:18px';m.textContent='Mẹ giỏi lắm, cố lên!';document.body.appendChild(m);setTimeout(()=>m.remove(),6000);renderKpi()}}
+function closeReader(){if(S.pos&&!(S.pos.fi>0))S.pos=null;const was=autoOn;stopAuto();S.set.run=was;if(SES&&!SES.done&&(SES.sec||0)<60){S.log.splice(S.log.indexOf(SES),1)}SES=null;save();$('read').hidden=true;$('home').hidden=false;try{lock&&lock.release()}catch(e){}lock=null;refreshHome();scrollTo(0,0);const kp=checkKpi(),fr=recordAch();if(celebrate(kp,fr)){const m=document.createElement('div');m.className='newbadge';m.style.cssText='position:fixed;left:16px;right:16px;bottom:24px;z-index:98;text-align:center;font-size:18px';m.textContent='Mẹ giỏi lắm, cố lên!';document.body.appendChild(m);setTimeout(()=>m.remove(),6000);renderKpi()}}
 $('back').onclick=()=>{if(history.state?.v==='read')history.back();else closeReader()};
 addEventListener('popstate',()=>{if(!$('read').hidden)closeReader()});
 $('plans').addEventListener('click',e=>{const b=e.target.closest('[data-plan]');if(!b)return;const p=b.dataset.plan;if(S.pos&&S.pos.plan===p&&S.pos.fi>0&&confirm('Đang tụng dở '+planName(p)+'. Tụng tiếp chỗ cũ?\n(Bấm Hủy để tụng lại từ đầu)'))openPlan(p,S.pos.fi);else openPlan(p,0)});
@@ -950,7 +955,7 @@ function kpiNow(){
 }
 function checkKpi(){const fresh=[];kpiNow().forEach(k=>{if(k.goal>0&&k.v>=k.goal&&!S.kpiHit[k.key]){S.kpiHit[k.key]=ymd(TODAY);fresh.push(k)}});if(fresh.length)save();return fresh}
 function renderKpi(){
-  $('kpi').innerHTML=kpiNow().map(k=>{const p=k.goal?Math.min(100,Math.round(k.v/k.goal*100)):0;return '<div class="kp'+(p>=100?' full':'')+'"><div class="ring" style="--p:'+p+'"><b>'+p+'%</b></div><div><b>'+esc(k.n)+'</b><span>'+k.v+' / '+k.goal+' thời</span></div></div>'}).join('')
+  $('kpi').innerHTML=kpiNow().map(k=>{const p=k.goal?Math.min(100,Math.round(k.v/k.goal*100)):0;return '<div class="kp'+(p>=100?' full':'')+'"><div class="ring" style="--p:'+(k.v&&p<2?2:p)+'"><b>'+k.v+'<small>/'+k.goal+'</small></b></div><div><b>'+esc(k.n)+'</b><span>'+(p>=100?'Đủ rồi! ✓':'Còn '+(k.goal-k.v)+' thời')+'</span></div></div>'}).join('')
    +'<p class="tip" style="margin:6px 0 0;grid-column:1/-1">Mỗi thời tụng xong (hoặc tụng từ 5 phút) được tính 1. Đủ chỉ tiêu là có phiếu bé ngoan. Mẹ có <b>'+S.phieu.length+'</b> phiếu bé ngoan.</p>';
 }
 $('kpiEdit').onclick=()=>{$('kW').value=S.set.kpi.w;$('kM').value=S.set.kpi.m;$('kY').value=S.set.kpi.y;$('dKpi').showModal()};
@@ -1053,6 +1058,24 @@ applyBar();
 
 function showTab(t){document.querySelectorAll('#home .tab').forEach(x=>x.hidden=x.dataset.tab!==t);document.querySelectorAll('#tabs button').forEach(b=>b.dataset.tab===t?b.setAttribute('aria-current','page'):b.removeAttribute('aria-current'));S.set.tab=t;save();scrollTo(0,0)}
 $('tabs').onclick=e=>{const b=e.target.closest('[data-tab]');if(b)showTab(b.dataset.tab)};
+const SITE='https://ngochannguyen1002-coder.github.io/kinh-nhat-tung/';
+const b64e=t=>btoa(unescape(encodeURIComponent(t))).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
+const b64d=t=>decodeURIComponent(escape(atob(t.replace(/-/g,'+').replace(/_/g,'/'))));
+function moveUrl(){const o=JSON.parse(JSON.stringify(S));delete o.pos;return SITE+'#nhap='+b64e(JSON.stringify(o))}
+if(window.self!==window.top){const upd=()=>{const u=moveUrl();$('moveLink').href=u;$('moveBar').href=u};upd();$('moveRow').hidden=false;$('moveBar').hidden=false;setInterval(upd,5000)}
+/* nhận nhật ký từ trang cũ */
+(function(){const m=location.hash.match(/nhap=([\w-]+)/);if(!m)return;history.replaceState(null,'',location.pathname+location.search);
+  try{const o=JSON.parse(b64d(m[1]));if(!o||!Array.isArray(o.log))return;
+    const key=x=>x.sid||(x.d+x.t+x.q),have=new Set(S.log.map(key));let n=0;
+    o.log.forEach(x=>{if(!have.has(key(x))){S.log.push(x);n++}});S.log.sort((a,b)=>(a.d+(a.t||'')).localeCompare(b.d+(b.t||'')));
+    const same=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
+    if(o.gio&&same(S.gio,GIO0.map(x=>Object.assign({},x))))S.gio=o.gio;
+    if(o.fam&&same(S.fam,FAM0))S.fam=o.fam;
+    if(o.edits)S.edits=Object.assign({},o.edits,S.edits);
+    S.ach=Object.assign({},o.ach||{},S.ach);S.kpiHit=Object.assign({},o.kpiHit||{},S.kpiHit);S.phieu=(o.phieu||[]).concat(S.phieu||[]);
+    if(o.set)['kpi','rem','fs','lh','th','ff','wpm','spd','bell','run'].forEach(k=>{if(o.set[k]!==undefined)S.set[k]=o.set[k]});
+    save();setTimeout(()=>alert(n?'Đã chuyển '+n+' thời kinh từ trang cũ sang đây. Từ nay mẹ dùng trang này nha.':'Nhật ký đã có sẵn ở đây rồi.'),300);
+  }catch(e){alert('Không đọc được nhật ký từ trang cũ. Mẹ thử lại nút Sao lưu nhé.')}})();
 recordAch(true);applySet();refreshHome();showTab('today');
 history.replaceState({v:'home'},'');
 }
