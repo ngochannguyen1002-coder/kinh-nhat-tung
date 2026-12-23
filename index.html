@@ -447,6 +447,11 @@ textarea{width:100%;min-height:45vh;border-radius:12px;border:2px solid var(--so
 <div class="row"><button type="button" id="famAdd">Thêm người</button><button type="button" id="famSave" class="primary">Lưu</button></div>
 <p class="tip" style="margin:0">Ô “Nhắc”: hiện ngày cúng sao của người đó trong mục Sắp tới và lời nhắc.</p>
 </div></dialog>
+<dialog id="dFast"><div class="dlg" style="text-align:center;align-items:center">
+<h3 style="justify-content:center">Chưa tính là tụng xong</h3>
+<p style="margin:0;font-size:18px;line-height:1.5" id="fastMsg"></p>
+<button type="button" class="primary" data-close style="min-height:56px;font-size:19px;width:100%">Tụng tiếp</button>
+</div></dialog>
 <dialog id="dDone"><div class="dlg" style="text-align:center;align-items:center">
 <svg viewBox="0 0 64 64" width="72" height="72" aria-hidden="true"><path d="M32 8c7 8 9 18 0 30c-9-12-7-22 0-30z" fill="#d9467a"/><path d="M32 38c-6-9-14-13-24-12c3 9 11 14 24 12z" fill="#e8739b"/><path d="M32 38c6-9 14-13 24-12c-3 9-11 14-24 12z" fill="#e8739b"/><path d="M32 38c-2-10-9-17-18-19c0 10 7 17 18 19zM32 38c2-10 9-17 18-19c0 10-7 17-18 19z" fill="#f29bb8"/></svg>
 <h3 style="justify-content:center">Tụng xong thời kinh</h3>
@@ -548,7 +553,7 @@ window.dayInfoX=dayInfo;
 const logsOn=d=>S.log.filter(x=>x.d===d);
 function when(i){return i===0?'Hôm nay':i===1?'Ngày mai':'Còn '+i+' ngày'}
 function renderToday(){
-  const I=dayInfo(TODAY),done=new Set(logsOn(ymd(TODAY)).map(x=>x.k));
+  const I=dayInfo(TODAY),done=new Set(logsOn(ymd(TODAY)).filter(isDone).map(x=>x.k));
   $('today').innerHTML='<p class="big">'+DOW[TODAY.getDay()]+', '+TODAY.getDate()+'/'+(TODAY.getMonth()+1)+'/'+TODAY.getFullYear()+'</p><p class="lunar">Âm lịch: '+lday(LT.d)+' tháng '+(LT.leap?'nhuận ':'')+lmonth(LT.m)+'<br>năm '+canchi(LT.y)+'</p>'
    +(I.tags.length?'<div class="tags">'+I.tags.map(t=>'<span class="tag'+(t.t==='gio'?' gio':t.t==='sao'?' sao':'')+'">'+esc(t.n)+'</span>').join('')+'</div>':'')
    +'<div class="todo"><b style="font-size:17px">Hôm nay tụng</b>'+I.kinh.map(k=>'<div class="k'+(done.has(k.id)?' done':'')+'"><div><b>'+esc(KINH[k.id])+'</b><span>'+esc(k.why)+'</span></div>'+(READY[k.id]?'<button type="button" class="primary" data-go="'+k.id+'">'+(S.pos&&S.pos.fi>0&&PK[S.pos.plan]===k.id?'Tụng tiếp':'Mở kinh')+'</button>':'<span class="soon-k">Chưa có chữ</span>')+'</div>').join('')+'</div>';
@@ -643,7 +648,7 @@ $('cal').addEventListener('click',e=>{const b=e.target.closest('[data-day]');if(
 function renderRecent(){
   const items=S.log.slice().sort((a,b)=>(b.d+(b.t||'')).localeCompare(a.d+(a.t||''))).slice(0,10);
   $('recent').innerHTML=items.length?items.map(x=>{const [Y,M,D]=x.d.split('-').map(Number),l=L(new Date(Y,M-1,D,12));
-    return '<li><div>'+logName(x)+' · '+(x.done||x.done===undefined?'<span class="ok">Xong ✓</span>':'tụng dở '+(x.pct||0)+'%')+'<br><small>'+D+'/'+M+' ('+l.d+'/'+l.m+' ÂL)'+(x.t?' · lúc '+esc(x.t):'')+' · '+(x.min||0)+' phút</small></div></li>'}).join(''):'<li class="tip">Chưa có thời nào. Mở kinh ra tụng là tự ghi vào đây.</li>';
+    return '<li><div>'+logName(x)+' · '+(x.done||x.done===undefined?'<span class="ok">Xong ✓</span>':(x.fast?'lướt nhanh, chưa tính':'tụng dở '+(x.pct||0)+'%'))+'<br><small>'+D+'/'+M+' ('+l.d+'/'+l.m+' ÂL)'+(x.t?' · lúc '+esc(x.t):'')+' · '+(x.min||0)+' phút</small></div></li>'}).join(''):'<li class="tip">Chưa có thời nào. Mở kinh ra tụng là tự ghi vào đây.</li>';
 }
 /* ---------- streaks & milestones ---------- */
 const counts=x=>x.done===undefined||x.done||(+x.min||0)>=5;     // a day counts after 5 minutes or a finished thời
@@ -801,7 +806,14 @@ addEventListener('popstate',()=>{if(!$('read').hidden)closeReader()});
 $('plans').addEventListener('click',e=>{const b=e.target.closest('[data-plan]');if(!b)return;const p=b.dataset.plan;if(S.pos&&S.pos.plan===p&&S.pos.fi>0&&confirm('Đang tụng dở '+planName(p)+'. Tụng tiếp chỗ cũ?\n(Bấm Hủy để tụng lại từ đầu)'))openPlan(p,S.pos.fi);else openPlan(p,0)});
 $('resume').onclick=()=>openPlan(S.pos.plan,S.pos.fi);
 /* finish */
+const MINWPM=220;   // tụng nhanh nhất có thể: khoảng 220 chữ mỗi phút
+const minSec=p=>PLANS[p]?Math.round(planWords(p)/MINWPM*60):0;
+const isDone=x=>x.done===undefined||x.done===true;
 function finish(){
+  const need=minSec(plan);
+  if(elapsed<need){stopAuto&&stopAuto();
+    $('fastMsg').innerHTML='Mẹ mới tụng <b>'+Math.max(1,Math.round(elapsed/60))+' phút</b>. Bài này đọc nhanh nhất cũng mất khoảng <b>'+Math.round(need/60)+' phút</b>, nên chưa tính là tụng xong.<br><br>Mẹ tụng thong thả từng đoạn nha. Thời gian mẹ đã tụng vẫn được ghi vào nhật ký.';
+    $('dFast').showModal();return}
   SES.done=true;SES.pct=100;SES.sec=Math.round(elapsed);SES.min=Math.max(1,Math.round(elapsed/60));SES.lay=Math.max(SES.lay||0,planLay());S.pos=null;save();
   const T=tallies(),fresh=recordAch(),kp=checkKpi();
   $('doneMsg').textContent=KINH[SES.k]+(planSub(plan)?', '+planSub(plan):'')+' · '+SES.min+' phút. Công đức viên mãn.';
@@ -952,7 +964,7 @@ const ACH=[
 function recordAch(silent){const T=T2(),fresh=[];ACH.forEach(a=>{if(!S.ach[a.t]&&a.ok(T)){S.ach[a.t]=ymd(TODAY);fresh.push(a.t)}});if(!S.achInit){S.achInit=1;save();return[]}save();return silent?[]:fresh}
 /* --- chỉ tiêu (KPI) --- */
 function kpiNow(){
-  const ok=S.log.filter(counts),mk=ymd(TODAY).slice(0,7),yk=ymd(TODAY).slice(0,4);
+  const ok=S.log.filter(isDone),mk=ymd(TODAY).slice(0,7),yk=ymd(TODAY).slice(0,4);
   const mon=ymd(addDays(TODAY,-((TODAY.getDay()+6)%7)));
   return [
     {id:'w',key:'w'+mon,n:'Tuần này',v:ok.filter(x=>sameWeek(x.d)).length,goal:S.set.kpi.w},
@@ -962,7 +974,7 @@ function kpiNow(){
 function checkKpi(){const fresh=[];kpiNow().forEach(k=>{if(k.goal>0&&k.v>=k.goal&&!S.kpiHit[k.key]){S.kpiHit[k.key]=ymd(TODAY);fresh.push(k)}});if(fresh.length)save();return fresh}
 function renderKpi(){
   $('kpi').innerHTML=kpiNow().map(k=>{const p=k.goal?Math.min(100,Math.round(k.v/k.goal*100)):0;return '<div class="kp'+(p>=100?' full':'')+'"><div class="ring" style="--p:'+(k.v&&p<2?2:p)+'"><b>'+k.v+'<small>/'+k.goal+'</small></b></div><div><b>'+esc(k.n)+'</b><span>'+(p>=100?'Đủ rồi! ✓':'Còn '+(k.goal-k.v)+' thời')+'</span></div></div>'}).join('')
-   +'<p class="tip" style="margin:6px 0 0;grid-column:1/-1">Mỗi thời tụng xong (hoặc tụng từ 5 phút) được tính 1. Đủ chỉ tiêu là có phiếu bé ngoan. Mẹ có <b>'+S.phieu.length+'</b> phiếu bé ngoan.</p>';
+   +'<p class="tip" style="margin:6px 0 0;grid-column:1/-1">Mỗi thời tụng xong được tính 1 (lướt nhanh quá thì không tính). Đủ chỉ tiêu là có phiếu bé ngoan. Mẹ có <b>'+S.phieu.length+'</b> phiếu bé ngoan.</p>';
 }
 $('kpiEdit').onclick=()=>{$('kW').value=S.set.kpi.w;$('kM').value=S.set.kpi.m;$('kY').value=S.set.kpi.y;$('dKpi').showModal()};
 $('kpiSave').onclick=()=>{S.set.kpi={w:Math.max(1,+$('kW').value||7),m:Math.max(1,+$('kM').value||30),y:Math.max(1,+$('kY').value||365)};save();$('dKpi').close();renderKpi()};
@@ -999,7 +1011,7 @@ function celebrate(kpis,achs){
 /* --- thống kê --- */
 let stTab='m',stM=new Date(TODAY.getFullYear(),TODAY.getMonth(),1);
 const fmtH=m=>m>=60?Math.floor(m/60)+' giờ '+(m%60?m%60+' ph':''):m+' phút';
-function sumUp(L){const ok=L.filter(counts);return{days:new Set(ok.map(x=>x.d)).size,n:ok.length,min:L.reduce((a,x)=>a+(+x.min||0),0),lay:L.reduce((a,x)=>a+(+x.lay||0),0)}}
+function sumUp(L){const ok=L.filter(counts);return{days:new Set(ok.map(x=>x.d)).size,n:L.filter(isDone).length,min:L.reduce((a,x)=>a+(+x.min||0),0),lay:L.reduce((a,x)=>a+(+x.lay||0),0)}}
 const box=s=>'<div class="stats st4"><div><b>'+s.days+'</b>ngày tụng</div><div><b>'+s.n+'</b>thời kinh</div><div><b>'+fmtH(s.min)+'</b>thời gian</div><div><b>'+s.lay+'</b>lạy</div></div>';
 function byKinh(L){const m={};L.filter(counts).forEach(x=>{const k=x.k||'diatang';m[k]=m[k]||{n:0,min:0};m[k].n++;m[k].min+=+x.min||0});const max=Math.max(1,...Object.values(m).map(v=>v.min));
   return Object.keys(m).sort((a,b)=>m[b].min-m[a].min).map(k=>'<div class="hb"><span>'+esc(KNAME(k))+'</span><i><b style="width:'+Math.max(3,m[k].min/max*100)+'%"></b></i><em>'+m[k].n+' thời · '+fmtH(m[k].min)+'</em></div>').join('')||'<p class="tip">Chưa có thời kinh nào.</p>'}
@@ -1082,6 +1094,10 @@ if(window.self!==window.top){const upd=()=>{const u=moveUrl();$('moveLink').href
     if(o.set)['kpi','rem','fs','lh','th','ff','wpm','spd','bell','run'].forEach(k=>{if(o.set[k]!==undefined)S.set[k]=o.set[k]});
     save();setTimeout(()=>alert(n?'Đã chuyển '+n+' thời kinh từ trang cũ sang đây. Từ nay mẹ dùng trang này nha.':'Nhật ký đã có sẵn ở đây rồi.'),300);
   }catch(e){alert('Không đọc được nhật ký từ trang cũ. Mẹ thử lại nút Sao lưu nhé.')}})();
+if(!S.fastFix1){S.log.forEach(x=>{if(x.done===true&&x.q&&PLANS[x.q]&&x.sec!=null&&x.sec<minSec(x.q)){x.done=false;x.fast=1}});
+  const T=T2();ACH.forEach(a=>{if(S.ach[a.t]&&!a.ok(T))delete S.ach[a.t]});
+  Object.keys(S.kpiHit).forEach(k=>{const n=kpiNow().find(x=>x.key===k);if(n&&n.v<n.goal)delete S.kpiHit[k]});
+  S.fastFix1=1;save()}
 recordAch(true);applySet();refreshHome();showTab('today');
 history.replaceState({v:'home'},'');
 }
